@@ -1,0 +1,90 @@
+### Enroot
+#Gptlink - https://chatgpt.com/share/47f2ac44-ef58-4750-b062-4397b8cee63e
+
+# Import the CUDA 10.0 image from NVIDIA GPU Cloud
+$ enroot import cuda125.sqsh 'docker://nvcr.io#nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04'
+### enroot import /home/mpcl/cuda125.sqsh 'docker://nvcr.io#nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04'
+
+# Create a container out of it
+$ enroot create --name cuda12 nvidia+cuda+12.5.1-cudnn-runtime-ubuntu22.04.sqsh
+$ enroot list
+cuda12
+
+
+sudo mknod -m 666 /dev/nvidia-modeset c 195 254
+
+sudo modprobe nvidia
+sudo modprobe nvidia-uvm
+sudo modprobe nvidia-modeset
+
+ls /dev/nvidia*
+## there should be uvm file
+
+enroot start --root \
+  --mount /dev/nvidia0:/dev/nvidia0 \
+  --mount /dev/nvidiactl:/dev/nvidiactl \
+  --mount /dev/nvidia-uvm:/dev/nvidia-uvm \
+  --mount /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools \
+  --mount /dev/nvidia-caps:/dev/nvidia-caps \
+  --mount /dev/nvidia-modeset:/dev/nvidia-modeset \
+  cuda12 /bin/bash
+
+
+
+# Compile the nbody sample inside the container
+$ enroot start --root cuda12 sh -c "/bin/bash"
+
+# Remove the container
+$ enroot remove cuda
+
+History:
+mpcl@grace-hopper:~$ sudo modprobe nvidia
+sudo modprobe nvidia-uvm
+sudo modprobe nvidia-modeset
+mpcl@grace-hopper:~$ ls /dev/nvidia*
+/dev/nvidia0  /dev/nvidiactl  /dev/nvidia-modeset  /dev/nvidia-uvm  /dev/nvidia-uvm-tools
+
+/dev/nvidia-caps:
+nvidia-cap1  nvidia-cap2
+mpcl@grace-hopper:~$ enroot start cuda12 /bin/bash
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 12.5.1
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+mpcl@grace-hopper:/$ nvidia-smi
+Sat Aug  3 12:28:00 2024
++---------------------------------------------------------------------------------------+
+| NVIDIA-SMI 535.161.08             Driver Version: 535.161.08   CUDA Version: 12.5     |
+|-----------------------------------------+----------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id        Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |         Memory-Usage | GPU-Util  Compute M. |
+|                                         |                      |               MIG M. |
+|=========================================+======================+======================|
+|   0  NVIDIA GH200 480GB             Off | 00000009:01:00.0 Off |                    0 |
+| N/A   34C    P0             116W / 900W |      1MiB / 97871MiB |      8%      Default |
+|                                         |                      |             Disabled |
++-----------------------------------------+----------------------+----------------------+
+
++---------------------------------------------------------------------------------------+
+| Processes:                                                                            |
+|  GPU   GI   CI        PID   Type   Process name                            GPU Memory |
+|        ID   ID                                                             Usage      |
+|=======================================================================================|
+|  No running processes found                                                           |
++---------------------------------------------------------------------------------------+
+mpcl@grace-hopper:/$ exit
+
+#Reference link
+# 1. https://github.com/NVIDIA/enroot/tree/master
+# 2. Gptlink - https://chatgpt.com/share/47f2ac44-ef58-4750-b062-4397b8cee63e

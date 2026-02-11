@@ -1,0 +1,58 @@
+## Nvidia GPU & Network Operator with mig
+
+#Nvidia GPU Operator with mig
+
+>> on gpu machine enable the mig 
+ nvidia-smi -i 0 -mig 1
+
+>> install helm 
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 \
+    && chmod 700 get_helm.sh \
+    && ./get_helm.sh
+>> Create ns and give permission
+
+kubectl create ns gpu-operator
+kubectl label --overwrite ns gpu-operator pod-security.kubernetes.io/enforce=privileged
+
+>> this should be false 
+kubectl get nodes -o json | jq '.items[].metadata.labels | keys | any(startswith("feature.node.kubernetes.io"))'
+
+
+helm install --wait --generate-name \
+    -n gpu-operator --create-namespace \
+    nvidia/gpu-operator \
+    --version=v25.3.4 \
+    --set mig.strategy=mixed\
+    --set mig.config=
+    --set driver.enabled=false\
+    --set migManager.env[0].name=WITH_REBOOT \
+    --set-string migManager.env[0].value=true  
+
+
+>> check label its done 
+kubectl get node localhost.localdomain -o jsonpath='{.metadata.labels}'
+
+
+#Nvidia Netowrk Operator
+
+kubectl create namespace nvidia-network-operator  
+kubectl label --overwrite ns nvidia-network-operator pod-security.kubernetes.io/enforce=privileged  
+
+helm install network-operator nvidia/network-operator \
+  -n nvidia-network-operator \
+  --create-namespace \
+  --version v24.10.0 \   # or whichever version you're targeting
+  --set nfd.enabled=false \
+  --wait
+
+
+## when stack in delete 
+kubectl delete all --all -n gpu-operator --force --grace-period=0
+
+
+### Job Submit ion 
+trtllm-serve "Meta-Llama-3-8B-Instruct" --backend pytorch --max_seq_len 2048 --kv_cache_free_gpu_memory_fraction 0.30 --max_batch_size 2048  --host 0.0.0.0
+trtllm-serve "TinyLlama-1.1B-Chat-v1.0" --backend pytorch --max_seq_len 2048 --kv_cache_free_gpu_memory_fraction 4000 --max_batch_size 2048  --host 0.0.0.0
+trtllm-serve "gguf_model" --backend pytorch --max_seq_len 2048 --kv_cache_free_gpu_memory_fraction 0.30 --max_batch_size 2048  --host 0.0.0.0
+TensorRT-LLM][INFO] [MemUsageChange] Allocated 1.01 GiB for max tokens in paged KV cache (8256).
+[11/21/2025-10:31:33] [TRT-LLM] [I] max_seq_len=8193, max_num_requests=2048, max_num_tokens=8192, max_batch_size=2048

@@ -1,0 +1,27 @@
+## Rag
+
+#workflow 
+
+pdf -> text preproceesing (langchain) -> sentence transformer -> vector store -> LLM(Hugging)  -> inference (streamlit)
+	loader                            embedding                cromadb OR picorndb                        langchain
+        textspliter                                                parquet
+
+
+------------------------------------------------------------------
+# Model and tokenizer loading
+checkpoint = "LaMini-T5-738M"
+tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+base_model = AutoModelForSeq2SeqLM.from_pretrained(
+    checkpoint,
+    device_map='cuda',  # Automatically use GPU if available
+    torch_dtype=torch.float32,
+    low_cpu_mem_usage=True
+
+
+        'text2text-generation',
+        model=base_model,
+        tokenizer=tokenizer,
+        max_length=1024,  # Increase max length for longer responses
+        do_sample=True,
+        temperature=0.7,  # Higher temperature for more risky responses
+        top_p=0.9

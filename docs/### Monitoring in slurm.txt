@@ -1,0 +1,109 @@
+### Monitoring in slurm
+Link - https://github.com/vpenso/prometheus-slurm-exporter/blob/master/DEVELOPMENT.md
+
+git clone https://github.com/vpenso/prometheus-slurm-exporter.git
+cd prometheus-slurm-exporter
+make
+make test
+
+wget https://github.com/prometheus/prometheus/releases/download/v2.33.0/prometheus-2.33.0.linux-amd64.tar.gz
+tar xvfz prometheus-2.33.0.linux-amd64.tar.gz
+cd prometheus-2.33.0.linux-amd64
+
+## add prometheus.yml
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'slurm_exporter'
+    static_configs:
+      - targets: ['localhost:9091']
+
+./prometheus --config.file=prometheus.yml
+
+## server world also
+dnf -y install Grafana
+nano /etc/grafana/grafana.ini
+systemctl enable --now grafana-server	
+
+
+
+GPU Monitoring Using Docker -- 
+--- DCGM 
+docker run -d --gpus all  -p 9400:9400 nvcr.io/nvidia/k8s/dcgm-exporter:3.3.7-3.5.0-ubuntu22.04
+
+-- Promrtheus
+docker run -d \
+  -p 9090:9090 \
+  -v /mnt/data/k8s/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml \
+  --name prometheus \
+  prom/prometheus
+
+yaml - 
+# my global config
+global:
+  scrape_interval: 15s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
+  # scrape_timeout is set to the global default (10s).
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          # - alertmanager:9093
+
+# Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+# A scrape configuration containing exactly one endpoint to scrape:
+# Here it's Prometheus itself.
+scrape_configs:
+  # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
+  - job_name: "prometheus"
+
+    # metrics_path defaults to '/metrics'
+    # scheme defaults to 'http'.
+
+    static_configs:
+      - targets: ["localhost:9090"]
+        # The label name is added as a label `label_name=<label_value>` to any timeseries scraped from this config.
+        labels:
+          app: "prometheus"
+
+  # New scrape configuration for DCGM exporter
+  - job_name: 'dcgm_exporter_20'
+    static_configs:
+      - targets: ['192.168.0.20:9400']
+  - job_name: 'dcgm_exporter_22'
+    static_configs:
+      - targets: ['192.168.0.22:9400']
+
+
+-- Grafana
+
+docker run -d -p 3000:3000 --name=grafana grafana/grafana-enterprise
+
+For dashboard dgcm-gpu yaml- https://github.com/NVIDIA/dcgm-exporter/tree/main/grafana
+for Dashboard node-cpu yml - https://github.com/rfmoz/grafana-dashboards/blob/master/prometheus/node-exporter-full.json
+
+############# Docker images:
+nvcr.io/nvidia/k8s/dcgm-exporter:3.3.7-3.5.0-ubuntu22.04 -- GPU Metrics
+prom/prometheus  
+grafana/grafana-enterprise
+prom/node-exporter -- CPU Metrics
+
+-- GenAI-perf
+
+genai-perf profile   -m /mnt/data/Meta-Llama-3-8B-Instruct   --tokenizer /work/Meta-Llama-3-8B-Instruct   --service-kind openai   --endpoint-type chat   --streaming   --url 192.168.0.21:80
+
+
+---------------------- CPU Exporter 
+sudo wget https://github.com/prometheus/node_exporter/releases/download/v1.8.2/node_exporter-1.8.2.linux-arm64.tar.gz
+sudo tar -xzf node_exporter-1.8.2.linux-arm64.tar.gz
+cd node_exporter-1.8.2.linux-arm64
+sudo ./node_exporter

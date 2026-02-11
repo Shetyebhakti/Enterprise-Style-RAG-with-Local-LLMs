@@ -1,0 +1,65 @@
+### promox 
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Direct passthrough without vgpu license <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+
+1. Add in  /etc/default/grub
+
+GRUB_CMDLINE_LINUX_DEFAULT="quiet intel_iommu=on iommu=pt pcie_acs_override=downstream,multifunction"
+
+2. Add in /etc/modprobe.d/blacklist-nvidia.conf
+
+blacklist nouveau
+blacklist nvidia
+blacklist nvidia_drm
+blacklist nvidia_modeset 
+
+3. Bind GPU to VFIO
+
+lspci -nn | grep -i nvidia
+
+>>Add in /etc/modprobe.d/vfio.conf
+
+options vfio-pci ids=<same from above command > disable_vga=1
+ 
+update-initramfs -u
+reboot
+
+
+4. Check binding & IOMMU Groups
+
+lspci -nnk | grep -i 4b:00 -A3
+
+find /sys/kernel/iommu_groups/ -type l | grep 4b:
+
+
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  Gpu slcing wit nvidia Vgpu license  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 
+ 
+
+To download promox nvidia driver 
+>> nvidia license portal  
+
+1. Add repo. from UI
+UI > local(mpcl) > repositories 
+add all expect enterprise 
+Then upgrade(in UI above repositories) 
+
+apt-update 
+apt install -y dkms build-essential proxmox-headers-$(uname -r)
+
+pve-nvidia-vgpu-helper setup
+
+#reboot the server
+
+## Install Driver 
+chmod +x Nvidia-Linux-x86-64-570.124.01-vgpu-kvm.run [Nvidia GPU Manager Driver File]
+./Nvidia-Linux-x86-64-570.124.01-vgpu-kvm.run [Nvidia GPU Manager Driver File]
+systemctl --now enable pve-nvidia-sriov@ALL.service
+
+##reboot
+
+#apt-get install gcc [If asked for GCC dependencies package]
+#reboot the server
+#lspci | grep NVIDIA
+

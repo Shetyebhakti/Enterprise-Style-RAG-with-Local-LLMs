@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+myenv/
+venv/
+.env
+
+# Vector DB / embeddings
+db/
+chroma/
+*.sqlite3
+
+# Models (optional – large files)
+LaMini-T5-738M/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Logs & temp
+*.log
+*.tmp
+
+# Test artifacts
+*.b64

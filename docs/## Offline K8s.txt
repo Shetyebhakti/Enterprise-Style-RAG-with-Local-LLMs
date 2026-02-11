@@ -1,0 +1,94 @@
+## Offline K8s
+
+--------------------- online machine
+
+#Update Repo and packages
+cd /etc/yum.repos.d/
+sudo sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-* 
+sudo sed -i 's|#baseurl=http://mirror.centos.org|baseurl=http://vault.centos.org|g' /etc/yum.repos.d/CentOS-*
+sudo yum update -y
+
+
+yum install -y yum-utils
+yum-config-manager --add-repo \
+https://download.docker.com/linux/centos/docker-ce.repo
+
+############ create a folder where these rpm be downloaded and mention it in "$DEST_DIR" - /root/k8s/rpm_repo/docker_repos
+
+yumdownloader --assumeyes --destdir=/root/k8s/rpm_repo/docker_repos --resolve docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+mkdir k8srepo 
+
+cat <<EOF | sudo tee /etc/yum.repos.d/kubernetes.repo
+[kubernetes]
+name=Kubernetes
+baseurl=https://pkgs.k8s.io/core:/stable:/v1.29/rpm/
+enabled=1
+gpgcheck=1
+gpgkey=https://pkgs.k8s.io/core:/stable:/v1.29/rpm/repodata/repomd.xml.key
+EOF
+
+uname -m     ##### to know arch
+
+yumdownloader --destdir=k8srepo --resolve kubelet kubeadm kubectl --disableexcludes=kubernetes --arch=x86_64 
+
+
+---------------------------------------------- offline machine
+
+cd /etc/yum.repos.d/
+sudo sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-* 
+sudo sed -i 's|#baseurl=http://mirror.centos.org|baseurl=http://vault.centos.org|g' /etc/yum.repos.d/CentOS-*
+sudo yum update -y
+
+Step 2
+
+#Package update
+"Updating the system..."
+#yum update -y
+
+# Set SELinux in permissive mode
+echo "Setting SELinux in permissive mode..."
+setenforce 0
+sed -i 's/^SELINUX=enforcing$/SELINUX=permissive/' /etc/selinux/config
+
+# Remove Podman package
+sudo yum remove docker-ce docker-ce-cli containerd.io podman buildah
+
+# Install Docker
+yum install -y --cacheonly --disablerepo=* dockerrepo/*.rpm
+
+
+# Start and enable Docker service
+# sudo  systemctl status docker.service 
+sudo systemctl start docker.service
+sudo systemctl enable docker.service
+# sudo  systemctl status docker.service 
+
+# Check Docker version
+docker --version
+
+# Disable firewalld
+echo "Disabling firewalld..."
+systemctl stop firewalld
+systemctl disable firewalld
+
+# Disable swap
+echo "Disabling swap..."
+swapoff -a
+sed -i '/ swap / s/^/#/' /etc/fstab
+
+
+# Install required packages for Kubernetes setup
+yum install -y --cacheonly --disablerepo=* k8srepo/*.rpm
+
+# Start and enable kubelet service
+sudo systemctl enable --now kubelet
+
+# Check kubeadm version
+kubeadm version
+
+# Note: Apply a networking solution like Calico if you're setting up a cluster.
+#kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
+
+echo "Installation completed."
+# kubeadm init --apiserver-advertise-address=192.168.0.192 --pod-network-cidr=192.168.0.0/24

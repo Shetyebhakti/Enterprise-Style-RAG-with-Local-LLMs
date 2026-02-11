@@ -1,0 +1,11 @@
+### keyless login 
+
+->In /etc/hosts
+
+192.168.0.22 slurm-worker1
+192.168.0.20 slurm-master
+192.168.0.105 slurm-worker2
+
+## gen and copy id
+ssh-keygen -t rsa
+ssh-copy-id root@slurm-worker1
